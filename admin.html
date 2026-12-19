@@ -24,19 +24,26 @@ async function autoEditProductImage(file){
   const source=await createImageBitmap(file);
   const size=1200,canvas=document.createElement("canvas");canvas.width=size;canvas.height=size;
   const ctx=canvas.getContext("2d");
-  ctx.fillStyle="#f7f4ed";ctx.fillRect(0,0,size,size);
-  const scale=Math.min(1000/source.width,1000/source.height);
+  const bg=ctx.createLinearGradient(0,0,size,size);
+  bg.addColorStop(0,"#050505");bg.addColorStop(.55,"#17120a");bg.addColorStop(1,"#030303");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,size,size);
+  const glow=ctx.createRadialGradient(size/2,size/2,80,size/2,size/2,650);
+  glow.addColorStop(0,"rgba(218,174,86,.22)");glow.addColorStop(1,"rgba(218,174,86,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,size,size);
+  ctx.strokeStyle="rgba(218,174,86,.85)";ctx.lineWidth=5;ctx.strokeRect(28,28,size-56,size-56);
+  ctx.strokeStyle="rgba(218,174,86,.28)";ctx.lineWidth=2;ctx.strokeRect(45,45,size-90,size-90);
+  const scale=Math.min(980/source.width,980/source.height);
   const w=source.width*scale,h=source.height*scale,x=(size-w)/2,y=(size-h)/2;
-  ctx.save();ctx.filter="brightness(1.04) contrast(1.04) saturate(1.06)";
+  ctx.save();ctx.filter="brightness(1.06) contrast(1.08) saturate(1.08)";
   ctx.drawImage(source,x,y,w,h);ctx.restore();source.close();
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.90));
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.92));
   if(!blob)throw Error("Photo editing failed. Please try another image.");
   return blob;
 }
 el("productForm").elements.image.onchange=async()=>{
   const file=el("productForm").elements.image.files[0];if(!file)return;
   const msg=el("autoPhotoMessage"),preview=el("autoPhotoPreview");
-  try{msg.textContent="Automatically editing photo...";const edited=await autoEditProductImage(file);preview.src=URL.createObjectURL(edited);preview.style.display="block";msg.textContent="Photo ready: clean square background, centered product and improved brightness."}
+  try{msg.textContent="Automatically editing photo...";const edited=await autoEditProductImage(file);preview.src=URL.createObjectURL(edited);preview.style.display="block";msg.textContent="Photo ready: luxury black-and-gold frame, centered product and improved brightness. Original photo background is retained."}
   catch(err){msg.textContent=err.message||"Could not edit this photo."}
 };
 el("productForm").onsubmit=async e=>{e.preventDefault();const f=e.target,btn=el("saveProduct"),file=f.elements.image.files[0];btn.disabled=true;el("formMessage").textContent="Saving...";try{let image_url=editingImage;if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Choose JPG, PNG or WEBP image.");if(file.size>5*1024*1024)throw Error("Image must be smaller than 5 MB.");const editedFile=await autoEditProductImage(file);const path=Date.now()+"-product-photo.jpg";const {error}=await db.storage.from("hdw-product-images").upload(path,editedFile,{contentType:"image/jpeg"});if(error)throw error;image_url=db.storage.from("hdw-product-images").getPublicUrl(path).data.publicUrl}if(!image_url)throw Error("Please select a product picture.");const item={name:f.elements.name.value.trim(),category:f.elements.category.value,price:Number(f.elements.price.value),description:f.elements.description.value.trim(),image_url,active:true};const result=editingId===null?await db.from("hdw_products").insert(item):await db.from("hdw_products").update(item).eq("id",editingId);if(result.error)throw result.error;resetForm();el("formMessage").textContent="Saved successfully.";await loadProducts()}catch(err){el("formMessage").textContent=err.message||"Could not save product."}finally{btn.disabled=false}};
