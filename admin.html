@@ -33,6 +33,8 @@ async function autoEditProductImage(file){
   }
   const removeBackground=await backgroundRemoverPromise;
   const transparentImage=await removeBackground(file,{
+    publicPath:"https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/",
+    debug:true,
     model:"isnet_quint8",
     output:{format:"image/png",type:"foreground"}
   });
