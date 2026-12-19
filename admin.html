@@ -23,8 +23,13 @@ el("autoDescription").onclick=()=>{const f=el("productForm"),name=f.elements.nam
 let backgroundRemoverPromise;
 async function autoEditProductImage(file){
   if(!backgroundRemoverPromise){
-    backgroundRemoverPromise=import("https://esm.sh/@imgly/background-removal@1.7.0?bundle")
-      .then(module=>module.default||module);
+    backgroundRemoverPromise=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm")
+      .then(module=>{
+        const fn=module.removeBackground||module.default;
+        if(typeof fn!=="function")throw new Error("AI background remover could not load. Refresh the page and try again.");
+        return fn;
+      })
+      .catch(error=>{backgroundRemoverPromise=null;throw error});
   }
   const removeBackground=await backgroundRemoverPromise;
   const transparentImage=await removeBackground(file,{
