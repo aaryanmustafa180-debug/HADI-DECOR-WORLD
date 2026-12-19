@@ -81,4 +81,4 @@ create policy "Signed-in admin can manage reviews" on public.hdw_reviews
   for all to authenticated using (true) with check (true);
 grant select, insert on public.hdw_reviews to anon, authenticated;
 grant update, delete on public.hdw_reviews to authenticated;
-grant usage, select on sequence public.hdw_reviews_id_seq to authenticated;
+grant usage, select on sequence public.hdw_reviews_id_seq to anon, authenticated;
