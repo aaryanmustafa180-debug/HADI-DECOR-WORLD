@@ -22,6 +22,12 @@ create table if not exists public.hdw_orders (
   status text not null default 'New' check (status in ('New','Confirmed','Delivered','Cancelled')),
   created_at timestamptz not null default now()
 );
+-- Keep the admin's five order stages in sync with the website.
+alter table public.hdw_orders drop constraint if exists hdw_orders_status_check;
+alter table public.hdw_orders
+  add constraint hdw_orders_status_check
+  check (status in ('New','Confirmed','Delivery','Delivered','Cancelled'));
+
 alter table public.hdw_products enable row level security;
 alter table public.hdw_orders enable row level security;
 drop policy if exists "Public can view active products" on public.hdw_products;
