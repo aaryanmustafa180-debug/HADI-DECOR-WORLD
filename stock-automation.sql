@@ -1,5 +1,5 @@
--- HADI DECOR WORLD: automatic stock deduction when an order is confirmed
--- Run this once in Supabase SQL Editor.
+-- HADI DECOR WORLD: deduct stock on confirmation and restore it on cancellation.
+-- Run this in Supabase SQL Editor. Safe to re-run.
 
 alter table public.hdw_products
   add column if not exists stock integer not null default 1;
@@ -21,6 +21,7 @@ declare
   product_id bigint;
   quantity integer;
 begin
+  -- Deduct once when an order first enters Confirmed.
   if new.status = 'Confirmed' and old.status is distinct from 'Confirmed' then
     for item in
       select value from jsonb_array_elements(coalesce(new.items, '[]'::jsonb))
@@ -32,6 +33,23 @@ begin
         update public.hdw_products
         set stock = greatest(stock - quantity, 0),
             active = case when stock - quantity <= 0 then false else active end
+        where id = product_id;
+      end if;
+    end loop;
+
+  -- Restore stock if a previously confirmed order is cancelled.
+  elsif new.status = 'Cancelled'
+        and old.status in ('Confirmed', 'Delivery', 'Delivered') then
+    for item in
+      select value from jsonb_array_elements(coalesce(new.items, '[]'::jsonb))
+    loop
+      product_id := nullif(item->>'id', '')::bigint;
+      quantity := greatest(coalesce(nullif(item->>'qty', '')::integer, 1), 1);
+
+      if product_id is not null then
+        update public.hdw_products
+        set stock = stock + quantity,
+            active = case when stock = 0 then true else active end
         where id = product_id;
       end if;
     end loop;
