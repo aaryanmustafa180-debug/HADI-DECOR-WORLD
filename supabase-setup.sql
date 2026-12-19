@@ -45,3 +45,10 @@ drop policy if exists "Signed-in admin can update HDW product images" on storage
 create policy "Signed-in admin can update HDW product images" on storage.objects for update to authenticated using (bucket_id = 'hdw-product-images') with check (bucket_id = 'hdw-product-images');
 drop policy if exists "Signed-in admin can delete HDW product images" on storage.objects;
 create policy "Signed-in admin can delete HDW product images" on storage.objects for delete to authenticated using (bucket_id = 'hdw-product-images');
+
+-- Explicit API grants (the project's automatic table grants setting is disabled).
+grant select on public.hdw_products to anon, authenticated;
+grant insert, update, delete on public.hdw_products to authenticated;
+grant insert on public.hdw_orders to anon, authenticated;
+grant select, update on public.hdw_orders to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
